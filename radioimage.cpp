@@ -6,6 +6,7 @@
  */
 
 #include <cstdlib>
+#include <cstring>
 #include <vdr/tools.h>
 #include <vdr/device.h>
 #include "radioimage.h"
@@ -182,6 +183,6 @@ void cRadioImage::SetBackgroundImage(const char *Image) {
 
     if (Image) {
         imageShown = false;
-        asprintf(&imagepath, "%s", Image);
+        imagepath = strdup(Image);
     }
 }
