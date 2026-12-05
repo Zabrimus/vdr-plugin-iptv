@@ -7,6 +7,7 @@
 
 #include <sys/socket.h>
 #include <netdb.h>
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -112,30 +113,35 @@ void cIptvSocket::CloseSocket() {
 }
 
 bool cIptvSocket::CheckAddress(const char *addrP, in_addr_t *inAddrP) {
-    if (inAddrP) {
-        // First try only the IP address
-        *inAddrP = inet_addr(addrP);
+    if (!inAddrP) {
+        return false;
+    }
 
-        if (*inAddrP==htonl(INADDR_NONE)) {
-            debug1("%s (%s, ) Cannot convert to address", __PRETTY_FUNCTION__, addrP);
-
-            // It may be a host name, get the name
-            struct hostent *host = gethostbyname(addrP);
-            if (!host) {
-                char tmp[64];
-                error("gethostbyname() failed: %s is not valid address: %s", addrP,
-                      strerror_r(h_errno, tmp, sizeof(tmp)));
-
-                return false;
-            }
-
-            *inAddrP = inet_addr(*host->h_addr_list);
-        }
-
+    // First try only the IP address
+    if (inet_pton(AF_INET, addrP, inAddrP)==1) {
         return true;
     }
 
-    return false;
+    debug1("%s (%s, ) Cannot convert to address", __PRETTY_FUNCTION__, addrP);
+
+    // It may be a host name, resolve it. Everything downstream is in_addr_t
+    // and sockaddr_in, so the lookup stays restricted to AF_INET.
+    struct addrinfo hints = {};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_DGRAM;
+
+    struct addrinfo *ai = nullptr;
+    int err = getaddrinfo(addrP, nullptr, &hints, &ai);
+    if (err!=0) {
+        error("getaddrinfo() failed: %s is not a valid address: %s", addrP, gai_strerror(err));
+
+        return false;
+    }
+
+    *inAddrP = ((struct sockaddr_in *) ai->ai_addr)->sin_addr.s_addr;
+    freeaddrinfo(ai);
+
+    return true;
 }
 
 // UDP socket class
