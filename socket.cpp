@@ -384,13 +384,15 @@ bool cIptvTcpSocket::ConnectSocket() {
     if (!isActiveM && (socketDescM >= 0)) {
         int retval = connect(socketDescM, (struct sockaddr *) &sockAddrM, sizeof(sockAddrM));
 
-        // Non-blocking sockets always report in-progress error when connected
-        ERROR_IF_RET(retval < 0 && errno!=EINPROGRESS, "connect()", return false);
+        // Non-blocking sockets report the connection as still running: EINPROGRESS
+        // for the first call, EALREADY for any further one. Neither is an error,
+        // the select() below waits for the attempt to finish either way.
+        ERROR_IF_RET(retval < 0 && errno!=EINPROGRESS && errno!=EALREADY, "connect()", return false);
 
         // Select with 800ms timeout on the socket completion, check if it is writable
         retval = select_single_desc(socketDescM, 800000, true);
         if (retval < 0) {
-            return retval;
+            return false;
         }
 
         // Select has returned. Get socket errors if there are any
