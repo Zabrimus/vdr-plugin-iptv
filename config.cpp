@@ -26,9 +26,7 @@ cIptvConfig::cIptvConfig()
 
     memset(configDirectoryM, 0, sizeof(configDirectoryM));
     memset(resourceDirectoryM, 0, sizeof(resourceDirectoryM));
-    memset(resourceDirectoryM, 0, sizeof(resourceDirectoryM));
     memset(m3uCfgPath, 0, sizeof(m3uCfgPath));
-    memset(ytdlpPath, 0, sizeof(ytdlpPath));
 }
 
 unsigned int cIptvConfig::GetDisabledFiltersCount() const {
