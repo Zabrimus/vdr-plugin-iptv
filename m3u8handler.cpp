@@ -10,7 +10,7 @@ void logHttpMessage(const std::string& message) {
 std::pair<std::string, std::string> splitUri(const std::string& uri) {
     auto yturi = uri::parse_uri(uri);
     std::string host = yturi.scheme + "://" + yturi.authority.host
-        + (yturi.authority.port > 0 ? std::to_string(yturi.authority.port) : "");
+        + (yturi.authority.port > 0 ? ":" + std::to_string(yturi.authority.port) : "");
 
     std::string query;
     for (const auto& a : yturi.query) {
